@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.31](https://github.com/dev76bitpl/tai/compare/v0.1.30...v0.1.31) (2026-12-08)
+
+
+### Bug Fixes
+
+* **guards:** Keep guard-pr-merge tests off the real GitHub ([#285](https://github.com/dev76bitpl/tai/issues/285)) ([#305](https://github.com/dev76bitpl/tai/issues/305)) ([9c6e20a](https://github.com/dev76bitpl/tai/commit/9c6e20aac4a7751d11608b4d94c92510477d8990))
+
 ## [0.1.30](https://github.com/dev76bitpl/tai/compare/v0.1.29...v0.1.30) (2026-12-08)
 
 
