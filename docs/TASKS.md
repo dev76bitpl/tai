@@ -7,6 +7,10 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#285 `guard-pr-merge` przepuszcza czysty PR wydania** — PR z gałęzi `release-please--*`, który
+  zmienia tylko pliki wydania (`CHANGELOG.md`, manifest, pliki wersji), przechodzi, gdy checki są nieobecne albo
+  czekają (`action_required` przy PR-ach bota). Czerwony check i każdy inny plik dalej blokują. 6 testów; próba na
+  żywych PR-ach wydań: skolaro#623, cdue#638, cdue-elearning#460 → przepuszczone. Robione przez jarvisa (D-027).
 - 2026-11-19 **#292 celowo inna sekcja `CLAUDE.md` do przyjęcia z powodem** — po rozprowadzeniu v0.1.27 cdue i
   cdue-elearning dalej zgłaszały sekcję `## 📚 Reguły referencyjne` z blokiem `nextjs-agent-rules`, który dopisuje
   `next dev` (musi zostać). `--accept-section "## Nagłówek" "powód"` zapisuje sekcję w `.claude/template-accepted.json`

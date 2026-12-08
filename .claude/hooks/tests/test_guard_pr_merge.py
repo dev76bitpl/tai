@@ -113,6 +113,49 @@ def test_should_block_when_the_state_cannot_be_read(guard):
     assert reason is not None and "could not read" in reason
 
 
+# ── release PRs (tai#285) ─────────────────────────────────────────────────────
+
+def _fake_release(branch, files):
+    return lambda ref: (branch, files)
+
+
+def test_should_allow_a_clean_release_pr_without_checks(guard):
+    guard.fetch_checks = _fake_checks(([], None))
+    guard.fetch_release = _fake_release("release-please--branches--main",
+                                        ["CHANGELOG.md", ".release-please-manifest.json", "package.json"])
+    assert guard.verdict("gh pr merge 7 --squash") is None
+
+
+def test_should_allow_a_clean_release_pr_with_held_checks(guard):
+    guard.fetch_checks = _fake_checks(([CHECK_RUNNING], None))
+    guard.fetch_release = _fake_release("release-please--branches--main", ["CHANGELOG.md"])
+    assert guard.verdict("gh pr merge 7") is None
+
+
+def test_should_block_a_release_pr_with_a_foreign_file(guard):
+    guard.fetch_checks = _fake_checks(([], None))
+    guard.fetch_release = _fake_release("release-please--branches--main", ["CHANGELOG.md", "src/app.ts"])
+    assert guard.verdict("gh pr merge 7") is not None
+
+
+def test_should_block_a_release_pr_with_a_failing_check(guard):
+    guard.fetch_checks = _fake_checks(([CHECK_FAIL], None))
+    guard.fetch_release = _fake_release("release-please--branches--main", ["CHANGELOG.md"])
+    assert guard.verdict("gh pr merge 7") is not None
+
+
+def test_should_block_an_ordinary_branch_without_checks(guard):
+    guard.fetch_checks = _fake_checks(([], None))
+    guard.fetch_release = _fake_release("feat/12-thing", ["CHANGELOG.md"])
+    assert guard.verdict("gh pr merge 7") is not None
+
+
+def test_should_block_when_release_info_cannot_be_read(guard):
+    guard.fetch_checks = _fake_checks(([], None))
+    guard.fetch_release = lambda ref: None
+    assert guard.verdict("gh pr merge 7") is not None
+
+
 def test_should_allow_with_the_bypass_flag_without_calling_gh(guard):
     def explode(ref):  # fetch_checks must not be called when bypassed
         raise AssertionError("gh must not be queried when [skip-merge-check] is present")

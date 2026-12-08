@@ -18,6 +18,11 @@ Scope / limits:
     that cannot confirm green does not pass — but there IS a bypass, because merge is the
     owner's call.
 
+Release PRs (tai#285): a PR from a `release-please--*` branch that touches only release files
+(CHANGELOG.md, the release-please manifest, version files) passes while its checks are absent
+or still waiting: GitHub holds workflows of bot PRs in `action_required`, so they never turn
+green on their own. A failing check still blocks, and so does any other file in the PR.
+
 Bypass: put [skip-merge-check] anywhere in the command — as a shell comment
 (`gh pr merge 48 --squash  # [skip-merge-check]`), since gh rejects it as an extra argument
 (tai#280). Use it only for a deliberate merge
@@ -43,6 +48,11 @@ QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
 MERGE_CMD = re.compile(r"(?<![\w-])gh\s+pr\s+merge\b", re.IGNORECASE)
 # Positional PR ref right after `merge` (number, URL or branch), only when not a flag.
 PR_REF = re.compile(r"(?<![\w-])gh\s+pr\s+merge\s+(?!-)(\S+)", re.IGNORECASE)
+
+# A release PR may change only these files (by name, in any folder): tai#285.
+RELEASE_BRANCH = "release-please--"
+RELEASE_FILES = {"CHANGELOG.md", ".release-please-manifest.json", "package.json",
+                 "package-lock.json", "pyproject.toml", "version.txt", "VERSION"}
 
 # conclusions/states that count as "this check is fine"
 OK_OUTCOME = {"SUCCESS", "NEUTRAL", "SKIPPED"}
@@ -92,6 +102,29 @@ def fetch_checks(ref: str) -> tuple[list[dict], str | None]:
     return rollup, None
 
 
+def fetch_release(ref: str) -> tuple[str, list[str]] | None:
+    """(head branch, changed file paths) of the PR, or None when gh cannot tell."""
+    args = ["gh", "pr", "view"] + ([ref] if ref else []) + ["--json", "headRefName,files"]
+    try:
+        proc = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        data = json.loads(proc.stdout or "{}") if proc.returncode == 0 else None
+    except (FileNotFoundError, subprocess.TimeoutExpired, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("files"), list):
+        return None
+    return data.get("headRefName") or "", [f.get("path", "") for f in data["files"]]
+
+
+def is_release_pr(ref: str) -> bool:
+    """A release-please PR that changes nothing but release files (tai#285)."""
+    info = fetch_release(ref)
+    if info is None:
+        return False
+    branch, files = info
+    return (branch.startswith(RELEASE_BRANCH) and bool(files)
+            and all(Path(path).name in RELEASE_FILES for path in files))
+
+
 def classify(check: dict) -> str:
     """'pass' | 'fail' | 'pending' for one statusCheckRollup entry.
     CheckRun carries status + conclusion; StatusContext carries state."""
@@ -123,14 +156,19 @@ def verdict(command: str) -> str | None:
     checks, error = fetch_checks(ref)
     if error is not None:
         return f"could not read the CI state of {target} ({error})"
-    if not checks:
-        return f"{target} has no CI checks — cannot confirm the build is green"
 
     bad = [(name_of(c), classify(c)) for c in checks]
     failing = [n for n, s in bad if s == "fail"]
     pending = [n for n, s in bad if s == "pending"]
-    if not failing and not pending:
+    if not failing and not pending and checks:
         return None
+    # Release PR: checks absent or held, nothing failing, only release files (tai#285).
+    if not failing and is_release_pr(ref):
+        print(f"guard-pr-merge: {target} is a release PR (release files only), merge allowed.",
+              file=sys.stderr)
+        return None
+    if not checks:
+        return f"{target} has no CI checks — cannot confirm the build is green"
 
     lines = []
     if failing:
@@ -177,6 +215,7 @@ def self_test() -> None:
     # Fake: pretend every queried PR has one failing check.
     fetch_checks = lambda ref: ([{"__typename": "CheckRun", "status": "COMPLETED",
                                   "conclusion": "FAILURE", "name": "Guards"}], None)
+    # (a failing check blocks before the release-PR exception is ever looked at)
     failed = 0
     try:
         for cmd, should_block in SELF_TEST:
