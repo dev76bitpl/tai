@@ -7,6 +7,11 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#296 mniej ceremonii przy zmianie samego wyglądu** — skolaro#658 (`w-12` → `w-16`) wymagał testu,
+  punktu w TESTING.md i pytania o szablon. Teraz `guard-tests-with-src` i `guard-testing-md` pomijają arkusze stylów
+  i pliki, w których zmieniły się tylko wartości klas (`className`/`class`/`cn()`/`clsx()`); dodana linia albo inna
+  zmiana w tej samej linii dalej blokuje. `guard-ai-template` pyta tylko przy plikach wspólnych, nie przy każdym
+  `feat`/`fix`. 9 nowych testów, 650 testów strażników zielonych. Robione przez jarvisa (D-027).
 - 2026-12-08 **#285 `guard-pr-merge` przepuszcza czysty PR wydania** — PR z gałęzi `release-please--*`, który
   zmienia tylko pliki wydania (`CHANGELOG.md`, manifest, pliki wersji), przechodzi, gdy checki są nieobecne albo
   czekają (`action_required` przy PR-ach bota). Czerwony check i każdy inny plik dalej blokują. 6 testów; próba na

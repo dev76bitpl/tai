@@ -95,6 +95,10 @@ Ktoś dołącza do projektu (nowa osoba, nowy komputer)? Pierwszy krok to `pytho
 README projektu mówi o tym w sekcji „Po sklonowaniu”, a raport przy każdym braku podaje polecenie
 naprawcze ([ADR-006](adr/ADR-006-updating-projects-from-template.md)).
 
+**Ocena „czy to do szablonu?”** (`guard-ai-template`) pyta tylko wtedy, gdy commit dotyka
+plików potencjalnie wspólnych (`.claude/`, `CLAUDE.md`, `scripts/`, `docs/adr/`, `docs/CONVENTIONS*`).
+Sam typ commita (`feat`, `fix`) już nie wystarcza (tai#296).
+
 **Bypass flagi** (tylko z dokumentowanym powodem w body commita):
 - `[skip-docs]` — pomiń sprawdzanie TASKS.md i testów
 - `[no-adr]` — zmiana architektoniczna bez ADR (świadoma decyzja)
@@ -269,6 +273,10 @@ ponowne uruchomienie z innym stosem jest bezpieczne. Tabelę drukuje `python3 sc
   w `config.json`. Plik testu strażnik rozpoznaje sam, dla każdego stosu: `*.test.*`, `*.spec.*`,
   `__tests__/`, `test_*.py`, `*_test.py`, `*_test.go`, `*Test.php`, `*_spec.rb`, `*_test.rb` oraz
   dowolny plik z kodem w `tests/`, `test/` albo `spec/`.
+  **Zmiana tylko wyglądu nie wymaga testu ani punktu w TESTING.md** (tai#296): arkusz stylów
+  (`.css`, `.scss`, `.sass`, `.less`) albo plik, w którym zmienione linie różnią się wyłącznie
+  wartościami w `className`/`class`/`cn()`/`clsx()` (np. `w-12` → `w-16`). Nowy plik, dodana
+  linia albo cokolwiek poza wartością klasy w tej samej linii to dalej zmiana logiki.
 - **`adr_patterns` — które ścieżki wyglądają na decyzję architektoniczną.** Zawsze aktywne są
   wzorce ogólne (baza, infrastruktura, architektura). Wzorce platform leżą w tym samym pliku
   w `_adr_patterns_optional` i są **nieaktywne**, dopóki `set-stack.py` ich nie włączy — aktywne

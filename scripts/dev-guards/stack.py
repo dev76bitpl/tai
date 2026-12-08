@@ -348,6 +348,50 @@ def get_staged_files() -> list[str]:
     return result.stdout.splitlines()
 
 
+STYLE_FILE = re.compile(r"\.(css|scss|sass|less)$")
+CLASS_LINE = re.compile(r"\bclass(Name)?\s*=|\b(cn|clsx|cva|twMerge)\(")
+STRING_LITERAL = re.compile(r"`[^`]*`|\"[^\"]*\"|'[^']*'")
+
+
+def _staged_diff_lines(path: str) -> tuple[list[str], list[str]] | None:
+    """(removed, added) lines of one staged file; None when the diff cannot be read."""
+    r = subprocess.run(["git", "diff", "--cached", "-U0", "--no-color", "--", path],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    removed, added = [], []
+    for line in r.stdout.splitlines():
+        if line.startswith(("---", "+++")):
+            continue
+        if line.startswith("-"):
+            removed.append(line[1:])
+        elif line.startswith("+"):
+            added.append(line[1:])
+    return removed, added
+
+
+def is_class_only_change(path: str) -> bool:
+    """True when a staged file changes only how things look (tai#296): a stylesheet, or a
+    component whose changed lines differ only in string values of className/class/cn()/clsx().
+    A new or deleted file, an added or removed line, or any other change is logic: False."""
+    if STYLE_FILE.search(path):
+        return True
+    diff = _staged_diff_lines(path)
+    if diff is None:
+        return False
+    removed, added = diff
+    if not removed or len(removed) != len(added):
+        return False
+    for old, new in zip(removed, added):
+        if old == new:
+            continue
+        if not (CLASS_LINE.search(old) and CLASS_LINE.search(new)):
+            return False
+        if STRING_LITERAL.sub('""', old) != STRING_LITERAL.sub('""', new):
+            return False
+    return True
+
+
 def get_current_branch() -> str:
     """Current branch name; "" on a detached HEAD (rebase, cherry-pick).
 
