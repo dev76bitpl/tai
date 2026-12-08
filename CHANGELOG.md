@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.29](https://github.com/dev76bitpl/tai/compare/v0.1.28...v0.1.29) (2026-12-08)
+
+
+### Bug Fixes
+
+* **guards:** Let clean release-please PRs past guard-pr-merge ([#285](https://github.com/dev76bitpl/tai/issues/285)) ([#297](https://github.com/dev76bitpl/tai/issues/297)) ([2e1d9ff](https://github.com/dev76bitpl/tai/commit/2e1d9ff8c22b2765c90a473ab44f33b5acf64ff4))
+* **guards:** No test or template question for class-only changes ([#296](https://github.com/dev76bitpl/tai/issues/296)) ([#299](https://github.com/dev76bitpl/tai/issues/299)) ([6a10d6f](https://github.com/dev76bitpl/tai/commit/6a10d6fdaaa138e52eb8ca8a5bfb79ad156017f2))
+* **setup:** Say loudly when git hooks are missing ([#210](https://github.com/dev76bitpl/tai/issues/210)) ([#300](https://github.com/dev76bitpl/tai/issues/300)) ([208e160](https://github.com/dev76bitpl/tai/commit/208e160f70e4a4f5487bdc4fe414bd1e405b4b1d))
+
 ## [0.1.28](https://github.com/dev76bitpl/tai/compare/v0.1.27...v0.1.28) (2026-11-19)
 
 
