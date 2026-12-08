@@ -11,7 +11,7 @@
  *   - Non-git checkouts (no .git directory)
  */
 import { execSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPO_ROOT = resolve(process.cwd());
@@ -118,6 +118,33 @@ function resolvePreCommitInvocation() {
   return _cachedInvocation;
 }
 
+// A failed install must be loud, an intended skip (CI, production) stays quiet (tai#210).
+function loud(lines) {
+  const bar = "=".repeat(72);
+  process.stderr.write(`\n${bar}\n[setup-hooks] ❌ GIT HOOKS NOT INSTALLED — commits are NOT guarded locally\n`);
+  for (const line of lines) process.stderr.write(`[setup-hooks]    ${line}\n`);
+  process.stderr.write(`${bar}\n\n`);
+}
+
+const FIX = "python3 -m pre_commit install --hook-type pre-commit --hook-type commit-msg --hook-type post-checkout";
+
+// Where git really keeps hooks: .git/hooks, or the common dir in a worktree, or core.hooksPath.
+function missingHooks() {
+  const where = spawnSync("git", ["rev-parse", "--git-path", "hooks"], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  });
+  if (where.status !== 0) return [];
+  const dir = resolve(REPO_ROOT, (where.stdout || "").trim());
+  return ["pre-commit", "commit-msg"].filter((name) => {
+    try {
+      return !statSync(resolve(dir, name)).isFile();
+    } catch {
+      return true;
+    }
+  });
+}
+
 function installHooks() {
   const invocation = resolvePreCommitInvocation();
   if (!invocation) {
@@ -138,16 +165,22 @@ if (!resolvePreCommitInvocation()) {
   warn("pre-commit not found in PATH. Attempting auto-install…");
   const installed = tryInstallPreCommit();
   if (!installed || !resolvePreCommitInvocation()) {
-    warn("Could not auto-install pre-commit.");
-    warn('Install manually (see docs/GUARDS.md, section "Strażnicy commita"):');
-    warn("    python -m pip install --user pre-commit");
-    warn("    python -m pre_commit install --hook-type pre-commit --hook-type commit-msg --hook-type post-checkout");
-    warn("Skipping hook install — commits will not be guarded locally.");
-    warn("CI will still enforce all guards server-side.");
+    loud([
+      "pre-commit is not installed and could not be installed automatically.",
+      'Install it (docs/GUARDS.md, section "Strażnicy commita"):',
+      "    python3 -m pip install --user pre-commit",
+      `    ${FIX}`,
+      "Until then gitlint, lint, tests and guards run only in CI.",
+    ]);
     process.exit(0);
   }
 }
 
 installHooks();
+const missing = missingHooks();
+if (missing.length) {
+  loud([`pre-commit install finished, but these hooks are missing: ${missing.join(", ")}.`, `Fix: ${FIX}`]);
+  process.exit(1);
+}
 log("✅ Git hooks installed. Local commits are now guarded.");
 log("   Run `npm run doctor` for a full health check.");

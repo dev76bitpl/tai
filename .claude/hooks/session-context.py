@@ -192,6 +192,35 @@ def issue_count_line(count: "int | None") -> "str | None":
     return f"📋 Otwarte issues w repo: {shown} — przejrzyj: `gh issue list`"
 
 
+GIT_HOOKS = ("pre-commit", "commit-msg")
+
+
+def missing_git_hooks(root: Path = MONOREPO_ROOT) -> list[str]:
+    """Git hooks this clone lacks; [] when all are there or git cannot tell (tai#210).
+    Without them no guard, lint or gitlint runs locally and the first sign is a red CI."""
+    try:
+        done = subprocess.run(["git", "rev-parse", "--git-path", "hooks"], cwd=root,
+                              capture_output=True, text=True, timeout=GH_TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if done.returncode != 0 or not done.stdout.strip():
+        return []
+    hooks = Path(done.stdout.strip())
+    if not hooks.is_absolute():
+        hooks = root / hooks
+    return [name for name in GIT_HOOKS if not (hooks / name).is_file()]
+
+
+def missing_hooks_line(missing: list[str]) -> "str | None":
+    if not missing:
+        return None
+    return (
+        "⚠️  [t-ai] brak hooków gita: " + ", ".join(missing) + " — lokalnie nie działa żaden strażnik, "
+        "lint ani gitlint; błąd wyjdzie dopiero w CI.\n"
+        "  Napraw: pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type post-checkout"
+    )
+
+
 def render(context: str, visible: str | None) -> str:
     """Plain stdout of UserPromptSubmit reaches only the model. A line the owner must see on
     screen (the template notice, ADR-006) goes out as JSON with systemMessage as well."""
@@ -221,11 +250,16 @@ def main():
     skills_warning = skills_check.check_skills_staleness(config) if skills_check else None
     template_path_warning = check_template_path_configured(config)
     issues_line = issue_count_line(count_open_issues())
+    hooks_warning = missing_hooks_line(missing_git_hooks())
 
-    if not any((tasks, template_updates, skills_sync_warning, skills_warning, template_path_warning, issues_line)):
+    if not any((tasks, template_updates, skills_sync_warning, skills_warning, template_path_warning, issues_line,
+                hooks_warning)):
         sys.exit(0)
 
     output = "[SESSION START]\n\n"
+
+    if hooks_warning:
+        output += hooks_warning + "\n\n---\n\n"
 
     if template_path_warning:
         output += template_path_warning + "\n\n---\n\n"
@@ -248,7 +282,7 @@ def main():
         output += "\n\n---\n\n".join(sections)
         output += "\n\n---\n\nWYŚWIETL użytkownikowi powyższą listę otwartych zadań dosłownie, zanim odpiszesz na jego wiadomość."
 
-    print(render(output, template_updates))
+    print(render(output, "\n\n".join(x for x in (hooks_warning, template_updates) if x) or None))
     sys.exit(0)
 
 
