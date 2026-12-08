@@ -112,3 +112,34 @@ Nieoczekiwane błędy (DB niedostępna, sieć) — rzucaj wyjątek, łap na gran
 - domyślnie brak
 - komentarz tylko gdy WHY jest nieoczywiste
 - nie opisuj CO robi kod — nazwy mówią same za siebie
+
+---
+
+## Zasada → strażnik
+
+Stan na 2026-12-08 (tai#276, punkt 6). Zasada bez strażnika to prośba do modelu. Ta tabela mówi
+uczciwie, co dziś sprawdza maszyna, a co tylko przegląd. „Brak” to lista prac do #276.
+
+| Zasada (sekcja) | Strażnik | Stan |
+|---|---|---|
+| Nazewnictwo plików, zmiennych, klas | `guard-lint` uruchamia lint projektu; reguł nazw szablon nie dostarcza | **brak** (do dodania: reguły nazw w linterze, linter nazw plików i katalogów) |
+| Struktura pliku (kolejność importów) | — | **brak** (do dodania: reguła kolejności importów w linterze) |
+| Walidacja na granicach systemu | skill `security-audit` (przegląd) | **tylko przegląd** — mechanicznie nie da się stwierdzić, gdzie jest granica |
+| Error handling (błędy biznesowe jako wartość) | — | **tylko przegląd** (`review`) |
+| Kod ma testy | `guard-tests-with-src` (zmiana w kodzie bez pliku testu → blok), `guard-tests` (testy przechodzą) | **jest** |
+| Nazwy testów `should_X_when_Y` | — | **brak** |
+| Klient DB / serwisu z jednego miejsca | — | **brak** (do dodania razem z granicami modułów, #276 punkt 2) |
+| Daty w UTC, strefa z konfiguracji | — | **tylko przegląd** |
+| Brak wartości zależnych od środowiska w kodzie | `gitleaks` (sekrety) | **częściowo**: łapie sekrety, nie łapie adresów i progów |
+| Komentarze tylko „dlaczego” | — | **tylko przegląd** — nie da się sprawdzić mechanicznie |
+| Typy się zgadzają | `guard-typecheck` | **jest** |
+| Commit i PR po angielsku | `guard-commit-lang`, `check_pr_language` (CI) | **jest** |
+| Brak danych osobowych w commitach | `guard-pii` | **jest** |
+| Decyzja architektoniczna ma ADR | `guard-adr` | **jest** |
+| Dziennik sesji przy commicie | `guard-tasks-staged` | **jest** |
+| Ręczny test i lista w TESTING.md | `guard-user-tested`, `guard-testing-md` | **jest** |
+| Scalanie tylko przy zielonym CI | `guard-pr-merge` | **jest** (scalenie z GitHuba poza zasięgiem) |
+| Zmiany wspólne trafiają do szablonu | `guard-ai-template`, `guard-template-sync` | **jest** |
+
+Do dopisania w #276 (punkty 1–5): struktura katalogów, granice modułów, nazwy tras i tabel,
+dokumentacja publicznego API, PHP. Każdy punkt wchodzi razem ze strażnikiem.
