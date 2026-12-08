@@ -70,6 +70,8 @@ TEMPLATE_META: list[str] = [
     "tests",
     "README.md",
     "docs/TEMPLATE_TESTING.md",
+    "copier.yml",  # Copier reads it from the template, never from a project (tai#302)
+    "{{_copier_conf.answers_file}}.jinja",
 ]
 # docs/adr/ is reset wholesale by reset_adr_dir (not listed here) — the template's own ADRs
 # must all go, leaving a clean docs/adr/. The worked examples live in docs/examples/ and STAY

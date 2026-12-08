@@ -13,6 +13,10 @@ nigdy jego katalog roboczy (#179). Listę plików szablonu czyta z `template-fil
 w tym samym wydaniu. Plik zmieniony w projekcie nie jest nadpisywany, a `CLAUDE.md` tylko
 porównywany po sekcjach.
 
+Od tai#302 projekty aktualizuje Copier (`copier update`, ADR-007). Ten skrypt zostaje na jedno
+ostatnie użycie: `--apply` z szablonu, który ma `copier.yml`, zapisuje w projekcie
+`.copier-answers.yml` z wersją szablonu. Od tej chwili skrypt tylko odsyła do `copier update`.
+
 Plik zmieniony lokalnie po przeglądzie można przyjąć jako celowo inny (`--accept`, tai#286):
 wpis z powodem trafia do `.claude/template-accepted.json` i plik przestaje się liczyć do
 zgłoszeń. Przyjęcie dotyczy wersji szablonu z chwili przyjęcia — gdy szablon zmieni plik,
@@ -40,6 +44,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RELEASED_REF = "origin/main"
 LIST_FILE = "template-files.json"
 
+ANSWERS_FILE = ".copier-answers.yml"  # written by Copier; here only once, when a project switches (tai#302)
 ACCEPTED_FILE = ".claude/template-accepted.json"  # project-only: never on the template list
 MIN_REASON_WORDS = 3  # the same bar as [skip-sync] (sync_ack.py)
 
@@ -364,8 +369,41 @@ def fetch_daily(repo: Path, today: str) -> None:
         pass
 
 
+def _version(tag: str) -> tuple:
+    return tuple(int(n) for n in re.findall(r"\d+", tag)) or (0,)
+
+
+def copier_notice(project: Path) -> "str | None":
+    """Session line for a project on Copier: a newer template tag than _commit (tai#302).
+    Reads tags with `git ls-remote` (no clone); offline or unreadable = None."""
+    try:
+        text = (project / ANSWERS_FILE).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    current = re.search(r"^_commit:\s*(\S+)", text, re.M)
+    source = re.search(r"^_src_path:\s*(\S+)", text, re.M)
+    if not current or not source:
+        return None
+    try:
+        done = subprocess.run(["git", "ls-remote", "--tags", "--refs", source.group(1)],
+                              capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    tags = re.findall(r"refs/tags/(v\d+\.\d+\.\d+)$", done.stdout, re.M)
+    if done.returncode != 0 or not tags:
+        return None
+    newest = max(tags, key=_version)
+    if _version(newest) <= _version(current.group(1)):
+        return None
+    return (f"🔄 [t-ai] Szablon ma wersję {newest} (projekt: {current.group(1)}) → "
+            f"git switch -c chore/template-{newest} && copier update --vcs-ref {newest} "
+            "(nie aktualizuj bez zgody właściciela)")
+
+
 def session_notice(project: Path, template_path: str, today: str) -> "str | None":
     """One line for the session start, or None. Never changes the project."""
+    if (project / ANSWERS_FILE).exists():
+        return copier_notice(project)
     if not template_path or template_path.startswith(("git@", "https://", "http://", "ssh://")):
         return None  # no local clone: the switch cannot be read without cloning — run the script
     repo = Path(template_path)
@@ -496,9 +534,50 @@ def after_apply(project: Path, repo: "Path | None" = None, ref: str = "") -> Non
                 example.write_bytes(shown.stdout)
         try:
             wire_hooks(project, example)
+            if repo is not None:
+                tag = adopt_copier(project, repo, ref)
+                if tag:
+                    print(f"\n✓ Projekt przechodzi na Copier: {ANSWERS_FILE} z wersją {tag}. Zapisz go w commicie.")
+                    print("  Następne aktualizacje: copier update --vcs-ref vX.Y.Z (na gałęzi, przez PR).")
         finally:
             if tmp:
                 shutil.rmtree(tmp, ignore_errors=True)
+
+
+def released_tag(repo: Path, ref: str) -> str:
+    """The newest release tag reachable from ref, or "" (no tags fetched)."""
+    done = git(repo, "describe", "--tags", "--abbrev=0", "--match", "v*", ref)
+    return done.stdout.decode("utf-8").strip() if done.returncode == 0 else ""
+
+
+def template_url(project: Path) -> str:
+    """Where Copier fetches the template: the configured URL, else the public default."""
+    hooks = project / ".claude" / "hooks"
+    sys.path.insert(0, str(hooks))
+    try:
+        from stack import DEFAULT_TEMPLATE_URL, load_config, resolve_template_path
+        value = resolve_template_path(load_config()) or ""
+    except ImportError:
+        return "https://github.com/dev76bitpl/tai.git"
+    return value if value.startswith(("git@", "https://", "http://", "ssh://")) else DEFAULT_TEMPLATE_URL
+
+
+def adopt_copier(project: Path, repo: Path, ref: str) -> "str | None":
+    """Write .copier-answers.yml once, when the released template already updates through Copier
+    (its tag has copier.yml). From then on `copier update` merges three-way from that tag (tai#302).
+    Returns the tag written, or None."""
+    answers = project / ANSWERS_FILE
+    if answers.exists():
+        return None
+    tag = released_tag(repo, ref)
+    if not tag or git(repo, "cat-file", "-e", f"{tag}:copier.yml").returncode != 0:
+        return None
+    answers.write_text(
+        "# Wersja szablonu tai, z której pochodzi projekt. Zapisuje ją Copier, NIE EDYTUJ RĘCZNIE.\n"
+        f"_commit: {tag}\n_src_path: {template_url(project)}\n",
+        encoding="utf-8",
+    )
+    return tag
 
 
 def run_after_apply(project: Path, applied: "list[str]", repo: "Path | None" = None, ref: str = "") -> None:
@@ -524,6 +603,12 @@ def main() -> int:
     args = parser.parse_args()
     if args.after_apply:
         after_apply(ROOT)
+        return 0
+
+    if (ROOT / ANSWERS_FILE).exists():
+        print(f"Projekt aktualizuje Copier ({ANSWERS_FILE}, tai#302). Aktualizacja:")
+        print("  git switch -c chore/template-vX.Y.Z && copier update --vcs-ref vX.Y.Z")
+        print("  git diff   # przegląd; konflikty są w plikach jako <<<<<<<")
         return 0
 
     repo, ref, tmp, error = resolve_source(ROOT)

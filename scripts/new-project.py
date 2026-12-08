@@ -178,9 +178,36 @@ def hand_over_to_setup(root: Path) -> None:
     os.execv(sys.executable, [sys.executable, str(setup)])
 
 
+ANSWERS_FILE = ".copier-answers.yml"
+TEMPLATE_URL = "https://github.com/dev76bitpl/tai.git"
+
+
+def template_tag(root: Path) -> str:
+    """The release this clone was made from (newest v* tag reachable from HEAD), or ""."""
+    import subprocess
+    done = subprocess.run(["git", "-C", str(root), "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"],
+                          capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def write_answers(root: Path, tag: str, dry_run: bool) -> None:
+    """Record the template version, so `copier update` merges from it later (tai#302)."""
+    if not tag:
+        log("skip", f"{ANSWERS_FILE} (brak tagu wydania w klonie — aktualizacje przez update-from-template.py)", dry_run)
+        return
+    log("create", f"{ANSWERS_FILE} ({tag})", dry_run)
+    if not dry_run:
+        (root / ANSWERS_FILE).write_text(
+            "# Wersja szablonu tai, z której pochodzi projekt. Zapisuje ją Copier, NIE EDYTUJ RĘCZNIE.\n"
+            f"_commit: {tag}\n_src_path: {TEMPLATE_URL}\n",
+            encoding="utf-8",
+        )
+
+
 def init_in_place(root: Path, dry_run: bool, do_git: bool = True,
                   stack: str | None = None) -> None:
     """Remove template meta and turn this clone into a clean project directory."""
+    tag = template_tag(root)  # before the template history goes
     banner("🧹 Przygotowanie projektu", root.name,
            "Próba na sucho — pokazuję, co bym zrobił, niczego nie zapisuję." if dry_run
            else "Sprzątam pliki szablonu i ustawiam projekt. Potem przejdziemy kroki startu.")
@@ -203,6 +230,9 @@ def init_in_place(root: Path, dry_run: bool, do_git: bool = True,
     log("scaffold", "README.md", dry_run)
     if not dry_run:
         (root / "README.md").write_text(README_SCAFFOLD, encoding="utf-8")
+
+    section("Wersja szablonu — do aktualizacji przez Copier")
+    write_answers(root, tag, dry_run)
 
     section("Hooki Claude Code — konfiguruję")
     create_config_json(root, root, dry_run, stack)
