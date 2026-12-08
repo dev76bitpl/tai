@@ -7,6 +7,9 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#285 testy `guard-pr-merge` bez prawdziwego GitHuba** — fixture podmieniał `fetch_checks`, ale nie
+  `fetch_release`; w cdue PR 48 jest naprawdę PR-em wydania, więc 2 testy blokady padały lokalnie (zgłosiła sesja cdue
+  przy cdue#762). Fixture domyślnie podmienia `fetch_release` na „nie wiadomo”. Robione przez jarvisa (D-027).
 - 2026-12-08 **#302 aktualizacje projektów przez Copier** (ADR-007, wzór: grupavist site-template ADR-002) —
   `copier.yml` wpuszcza dokładnie pliki z `template-files.json` plus `CLAUDE.md` (scalany trójstronnie) i zapisuje
   wersję w `.copier-answers.yml`. Stary projekt przechodzi sam: ostatnie `update-from-template.py --apply` z wydania

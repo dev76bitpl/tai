@@ -27,7 +27,11 @@ def _load():
 
 @pytest.fixture
 def guard():
-    return _load()
+    mod = _load()
+    # Never ask the real GitHub whether a PR is a release: in a project where PR 48 really is
+    # a release-please PR the guard rightly lets it through and the block tests fail (tai#285).
+    mod.fetch_release = lambda ref: None
+    return mod
 
 
 def _fake_checks(result):
