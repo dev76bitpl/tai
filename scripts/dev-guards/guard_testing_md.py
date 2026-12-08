@@ -11,6 +11,9 @@ Passes when:
   - docs/TESTING.md is staged in the current commit, OR
   - docs/TESTING.md was committed earlier on the current branch (vs main/master)
 
+Class-only changes (stylesheets, or className/class/cn() string values only, tai#296) do not
+count as src changes: there is no flow to check by hand.
+
 Branches other than feat/* / fix/* (docs/*, chore/*, refactor/*, test/*) are
 exempt — they don't ship runtime changes.
 
@@ -25,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stack import block, get_current_branch, get_staged_files, read_commit_msg
+from stack import block, get_current_branch, get_staged_files, is_class_only_change, read_commit_msg
 
 ENFORCED_BRANCH_PREFIXES = ("feat/", "fix/")
 BASE_BRANCHES = ("main", "master", "develop")
@@ -69,7 +72,7 @@ def main(argv: list[str]) -> None:
 
     staged = get_staged_files()
 
-    has_src = any(any(f.startswith(p) for p in SRC_PREFIXES) for f in staged)
+    has_src = any(any(f.startswith(p) for p in SRC_PREFIXES) and not is_class_only_change(f) for f in staged)
     if not has_src:
         return  # no src/ files staged — docs or config only commit
 

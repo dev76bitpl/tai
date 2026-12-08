@@ -142,3 +142,43 @@ def test_should_fall_back_to_src_when_config_value_is_unusable(repo, broken):
     write_config(repo, {"src_dirs": broken})
     stage(repo, "src/price.py")
     assert run_guard(GUARD, repo).returncode == BLOCKED
+
+
+# ── class-only changes (tai#296) ─────────────────────────────────────────────
+
+from harness import commit  # noqa: E402
+
+BEFORE = 'export function Tile() {\n  return <div className="w-12 h-8">x</div>\n}\n'
+
+
+CN_BEFORE = 'export const Tile = ({ big }) => <div className={cn("w-12", big && "p-4")} />\n'
+CN_AFTER = 'export const Tile = ({ big }) => <div className={cn("w-16", big && "p-2")} />\n'
+
+
+@pytest.mark.parametrize("before, after", [
+    (BEFORE, BEFORE.replace('"w-12 h-8"', '"w-16 h-8"')),   # skolaro#658: w-12 -> w-16
+    (CN_BEFORE, CN_AFTER),                                   # values inside cn()
+])
+def test_should_pass_when_only_class_values_change(repo, before, after):
+    stage(repo, "src/components/Tile.tsx", before)
+    commit(repo)
+    stage(repo, "src/components/Tile.tsx", after)
+    result = run_guard(GUARD, repo)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("after", [
+    BEFORE.replace("x</div>", "{count}</div>"),                       # logic in the same line
+    BEFORE.replace('className="w-12 h-8"', 'className="w-16 h-8" onClick={go}'),  # handler added
+    BEFORE + "export const LIMIT = 3\n",                               # a line added
+])
+def test_should_block_when_a_class_change_comes_with_logic(repo, after):
+    stage(repo, "src/components/Tile.tsx", BEFORE)
+    commit(repo)
+    stage(repo, "src/components/Tile.tsx", after)
+    assert run_guard(GUARD, repo).returncode == BLOCKED
+
+
+def test_should_block_a_new_component_without_tests(repo):
+    stage(repo, "src/components/Tile.tsx", BEFORE)
+    assert run_guard(GUARD, repo).returncode == BLOCKED

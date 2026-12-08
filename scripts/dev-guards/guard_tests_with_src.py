@@ -13,6 +13,8 @@ What counts as a test (built in, every stack — no configuration):
   - any source file under tests/, test/ or spec/
 
 Excludes:
+  - class-only changes: a file whose changed lines differ only in className/class/cn() string
+    values, e.g. `w-12` → `w-16` (tai#296) — a look change, no logic to test
   - Next.js page/layout files (page.tsx, layout.tsx, loading.tsx, error.tsx, not-found.tsx)
   - *.d.ts declarations
   - Test files themselves
@@ -26,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stack import block, get_staged_files, load_config, read_commit_msg
+from stack import block, get_staged_files, is_class_only_change, load_config, read_commit_msg
 
 NEXT_PAGE_PATTERN = re.compile(r"src/app/.*/(page|layout|loading|error|not-found)\.(tsx|ts|jsx|js)$")
 SRC_EXTENSION = re.compile(r"\.(ts|tsx|js|jsx|php|py|rb|go)$")
@@ -76,7 +78,7 @@ def main(argv: list[str]) -> None:
 
     staged = get_staged_files()
     src_dirs = get_src_dirs()
-    src_files = [f for f in staged if is_source_file(f, src_dirs)]
+    src_files = [f for f in staged if is_source_file(f, src_dirs) and not is_class_only_change(f)]
     test_files = [f for f in staged if is_test_file(f)]
 
     if src_files and not test_files:

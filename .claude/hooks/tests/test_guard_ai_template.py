@@ -26,11 +26,11 @@ def test_should_block_when_generic_file_is_staged_without_decision(project, path
 
 
 @pytest.mark.parametrize("ctype", ["feat", "fix", "docs", "refactor"])
-def test_should_block_substantive_commit_even_without_generic_files(project, ctype):
+def test_should_pass_substantive_commit_without_generic_files(project, ctype):
+    # tai#296: the question comes only when a generic file is staged
     stage(project, "src/orders.ts")
     result = run_hook(HOOK, project, f'git commit -m "{ctype}: orders"')
-    assert result.returncode == BLOCKED
-    assert f"Commit typu '{ctype}'" in stderr(result)
+    assert result.returncode == 0, stderr(result)
 
 
 @pytest.mark.parametrize("flag", ["[no-template]", "[template-done]"])

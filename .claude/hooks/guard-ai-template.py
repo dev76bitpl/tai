@@ -78,7 +78,6 @@ def main():
 
     staged = get_staged_files(command)
     template_hits = [f for f in staged if any(re.search(p, f) for p in TEMPLATE_PATTERNS)]
-    ctype = commit_type_of(message)
 
     # Touching generic/template files → always force the decision (any commit type).
     if template_hits:
@@ -90,15 +89,8 @@ def main():
         msg += "\n  Nie  → dodaj [no-template] do wiadomości commita."
         _block(msg)
 
-    # No template files touched: nag only on substantive commit types.
-    if ctype in TRIGGER_TYPES:
-        msg = "❌ [BLOCK] Ocena AI template repo:\n\n"
-        msg += f"  Commit typu '{ctype}' — czy coś z tej zmiany jest generyczne\n"
-        msg += "  i powinno trafić do template AI?\n"
-        msg += "\n  Tak  → zsynchronizuj, potem dodaj [template-done] i commituj."
-        msg += "\n  Nie  → dodaj [no-template] do wiadomości commita."
-        _block(msg)
-
+    # No template files touched: nothing to ask (tai#296). The question used to come on every
+    # feat/fix/docs/refactor commit and taught sessions to type [no-template] by reflex.
     sys.exit(0)
 
 

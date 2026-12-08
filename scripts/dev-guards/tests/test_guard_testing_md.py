@@ -102,3 +102,24 @@ def test_should_block_when_staged_doc_is_not_a_testing_checklist(feature, not_a_
     stage(feature, "src/orders.ts")
     stage(feature, not_a_checklist)
     assert run_guard(GUARD, feature).returncode == BLOCKED
+
+
+# ── class-only changes (tai#296) ─────────────────────────────────────────────
+
+def test_should_pass_when_only_class_values_change(feature):
+    stage(feature, "src/Tile.tsx", '<div className="w-12">x</div>\n')
+    commit(feature)
+    stage(feature, "src/Tile.tsx", '<div className="w-16">x</div>\n')
+    assert run_guard(GUARD, feature).returncode == 0
+
+
+def test_should_pass_when_only_a_stylesheet_changes(feature):
+    stage(feature, "src/app/globals.css", ".tile { width: 4rem }\n")
+    assert run_guard(GUARD, feature).returncode == 0
+
+
+def test_should_block_when_a_class_change_comes_with_logic(feature):
+    stage(feature, "src/Tile.tsx", '<div className="w-12">x</div>\n')
+    commit(feature)
+    stage(feature, "src/Tile.tsx", '<div className="w-16" onClick={go}>x</div>\n')
+    assert run_guard(GUARD, feature).returncode == BLOCKED
