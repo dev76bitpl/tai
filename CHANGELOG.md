@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.30](https://github.com/dev76bitpl/tai/compare/v0.1.29...v0.1.30) (2026-12-08)
+
+
+### Features
+
+* **template:** Update projects through Copier ([#302](https://github.com/dev76bitpl/tai/issues/302)) ([#303](https://github.com/dev76bitpl/tai/issues/303)) ([eb1859a](https://github.com/dev76bitpl/tai/commit/eb1859a65f5736c6e3824fabc5001e11dcf4f32e))
+
 ## [0.1.29](https://github.com/dev76bitpl/tai/compare/v0.1.28...v0.1.29) (2026-12-08)
 
 
