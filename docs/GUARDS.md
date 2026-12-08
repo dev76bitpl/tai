@@ -87,7 +87,7 @@ pre-commit run --all-files
 `--hook-type post-checkout`) tworzy go z `.example` po każdym checkoucie, także po `git worktree add`;
 istniejącego pliku nie rusza. Bez tego w worktree nie działał żaden hook Claude Code (#260). Starsza
 instalacja bez tego hooka → doctor pokazuje komendę.
-**Kolejność przy aktualizacji z szablonu:** najpierw zacommituj aktualizację (`update-from-template.py --apply`),
+**Kolejność przy aktualizacji z szablonu:** najpierw zacommituj aktualizację (`copier update` albo `update-from-template.py --apply`),
 dopiero potem `git worktree add` — przy niezacommitowanym `.pre-commit-config.yaml` pre-commit przerywa
 `post-checkout` („configuration is unstaged”) i nowy worktree zostaje bez hooków.
 
@@ -481,6 +481,13 @@ i głos na własne, jeśli Twój lektor czyta lokalny język dobrze.
 ---
 
 ## Aktualizacja z szablonu
+
+**Copier (od v0.1.30, ADR-007):** projekt z `.copier-answers.yml` aktualizuje się na gałęzi
+`chore/template-vX.Y.Z` poleceniem `copier update --vcs-ref vX.Y.Z`; zmiany szablonu są scalane
+trójstronnie z dopiskami projektu, konflikt zostaje w pliku jako `<<<<<<<`. Start sesji podaje to
+polecenie, gdy szablon ma nowszy tag. Lista plików projektu: `copier.yml` w szablonie.
+
+Projekt jeszcze bez `.copier-answers.yml` — po staremu, a ostatnie `--apply` zapisze ten plik:
 
 Strażnicy, hooki i skrypty startu przychodzą z szablonu. Poprawki wciąga
 `python3 scripts/update-from-template.py` (podgląd), a kopiuje dopiero `--apply` — na gałęzi roboczej,

@@ -7,6 +7,13 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#302 aktualizacje projektów przez Copier** (ADR-007, wzór: grupavist site-template ADR-002) —
+  `copier.yml` wpuszcza dokładnie pliki z `template-files.json` plus `CLAUDE.md` (scalany trójstronnie) i zapisuje
+  wersję w `.copier-answers.yml`. Stary projekt przechodzi sam: ostatnie `update-from-template.py --apply` z wydania
+  z `copier.yml` zapisuje odpowiedzi (`adopt_copier`); potem skrypt odsyła do `copier update`. Start sesji podaje
+  nowszy tag (`git ls-remote`). `new-project.py --init` zapisuje odpowiedzi i usuwa `copier.yml`. CI instaluje
+  copier tylko w tai. 12 testów na prawdziwym `copier copy/update` (lista plików, dopisek projektu, konflikt,
+  przejście, start sesji). Decyzja właściciela: „Copier, v0.1.29 czeka”. Robione przez jarvisa (D-027).
 - 2026-12-08 **#276 punkt 6: tabela „zasada → strażnik”** w `docs/CONVENTIONS.md` — 18 zasad: 9 ze strażnikiem,
   1 częściowo, 4 tylko przegląd, 4 bez strażnika (nazwy, kolejność importów, nazwy testów, klient DB). Punkty 1–5 kodeksu
   dalej otwarte. Robione przez jarvisa (D-027).

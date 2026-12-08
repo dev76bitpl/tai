@@ -103,6 +103,8 @@ jobs:
       - name: Run tests
         run: |
           pip install pytest
+          # only the template tests its update mechanism (tai#302); a project has no tests/ of tai
+          if [ -f tests/test_copier_template.py ]; then pip install "copier>=9.4"; fi
           python3 -m pytest -q
 
       # Dependency CVE scan — third-party holes in what you ship. Belongs HERE as a

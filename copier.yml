@@ -1,0 +1,54 @@
+# Copier: aktualizacja projektu z szablonu tai (`copier update`), tai#302, ADR-007.
+#
+# To JEDYNE miejsce, które mówi, co projekt bierze z szablonu (wcześniej template-files.json).
+# Lista jest dozwolona wprost: `*` wyklucza wszystko, `!wzorzec` wpuszcza pliki szablonu.
+# Kolejność ma znaczenie (jak w .gitignore): późniejszy wzorzec wygrywa z wcześniejszym.
+#
+#   - wpuszczone niżej  — pliki szablonu (strażnicy, skrypty, konfiguracja CI, GUARDS)
+#                         i pliki mieszane (CLAUDE.md). `copier update` nakłada tylko to,
+#                         co w szablonie zmieniło się między wersją projektu a nową; dopiski
+#                         projektu zostają (scalanie trójstronne, konflikt = <<<<<<< w pliku)
+#   - cała reszta repo  — sam szablon (ADR-y tai, README, CHANGELOG, testy szablonu, skille),
+#                         do projektu nie trafia nigdy. Skille synchronizuje update-skills.py.
+#
+# Pilnuje tego tests/test_copier_template.py: lista ma się zgadzać z tym, co projekt dostaje.
+_min_copier_version: "9.4"
+_answers_file: .copier-answers.yml
+
+_exclude:
+  - ".git"
+  - "*"
+  # strażnicy i hooki Claude Code
+  - "!.claude/hooks/*.py"
+  - "!.claude/hooks/tests/*.py"
+  - "!.claude/hooks/config.json.example"
+  - "!.claude/settings.json"
+  - "!.claude/settings.local.json.example"
+  # skrypty szablonu (bez kreatora nowego projektu, który żyje tylko w tai)
+  - "!scripts/*.py"
+  - "!scripts/*.mjs"
+  - "scripts/new-project.py"
+  - "scripts/new_project_*.py"
+  - "!scripts/dev-guards/*.py"
+  - "!scripts/dev-guards/tests/*.py"
+  # konfiguracja repo i CI
+  - "!.pre-commit-config.yaml"
+  - "!.gitlint"
+  - "!.gitattributes"
+  - "!.editorconfig"
+  - "!.github/pull_request_template.md"
+  - "!.github/ISSUE_TEMPLATE/*"
+  - "!.github/workflows/guards.yml"
+  - "!.github/workflows/pr-language.yml"
+  # dokumentacja strażników
+  - "!docs/GUARDS.md"
+  - "!docs/GUARDS_TESTING.md"
+  - "!docs/examples/*"
+  # plik mieszany: zasady szablonu + dopiski projektu
+  - "!CLAUDE.md"
+  # zapis wersji szablonu w projekcie
+  - "!{{_copier_conf.answers_file}}.jinja"
+  - "!.copier-answers.yml"
+  # nigdy, także gdy pasuje wyżej
+  - "__pycache__"
+  - "*.py[co]"

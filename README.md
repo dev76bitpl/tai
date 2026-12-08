@@ -125,6 +125,20 @@ python3 scripts/update-skills.py --sync --apply
 
 ### Poprawki z szablonu: strażnicy, hooki, skrypty
 
+**Od tai v0.1.30 aktualizuje Copier** (ADR-007, tai#302). Projekt z `.copier-answers.yml`:
+
+```bash
+pipx install copier                              # raz na maszynę; repo prywatne: gh auth setup-git
+git switch -c chore/template-vX.Y.Z
+copier update --vcs-ref vX.Y.Z                   # nakłada tylko zmiany szablonu, dopiski projektu zostają
+git diff                                         # przegląd; konflikty są w plikach jako <<<<<<<
+```
+
+Projekt bez `.copier-answers.yml` przechodzi sam: jedno ostatnie `update-from-template.py --apply` z wydania
+v0.1.30 lub nowszego zapisuje ten plik z wersją szablonu. Dalej skrypt już tylko odsyła do `copier update`.
+
+Stary sposób (projekt jeszcze bez `.copier-answers.yml`):
+
 ```bash
 python3 scripts/update-from-template.py           # podgląd: co jest do aktualizacji, co nowe, co zmienione lokalnie
 python3 scripts/update-from-template.py --apply   # kopiuje pliki „do aktualizacji” i „nowe”
