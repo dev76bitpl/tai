@@ -7,6 +7,11 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#210 brak hooków gita widać od razu** — `setup-hooks.mjs` po instalacji sprawdza, czy `pre-commit`
+  i `commit-msg` naprawdę są (`git rev-parse --git-path hooks`, działa też w worktree); brak → wyraźny blok ❌
+  i kod 1. Nieudana instalacja `pre-commit` → ten sam blok (kod 0, żeby `npm install` przeszedł); celowy skip
+  (CI, produkcja) zostaje cichy. Start sesji (`session-context.py`) ostrzega, gdy klon nie ma hooków, z poleceniem
+  naprawy. 5 testów. Robione przez jarvisa (D-027).
 - 2026-12-08 **#296 mniej ceremonii przy zmianie samego wyglądu** — skolaro#658 (`w-12` → `w-16`) wymagał testu,
   punktu w TESTING.md i pytania o szablon. Teraz `guard-tests-with-src` i `guard-testing-md` pomijają arkusze stylów
   i pliki, w których zmieniły się tylko wartości klas (`className`/`class`/`cn()`/`clsx()`); dodana linia albo inna
