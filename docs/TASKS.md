@@ -7,6 +7,9 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-08 **#276 punkt 6: tabela „zasada → strażnik”** w `docs/CONVENTIONS.md` — 18 zasad: 9 ze strażnikiem,
+  1 częściowo, 4 tylko przegląd, 4 bez strażnika (nazwy, kolejność importów, nazwy testów, klient DB). Punkty 1–5 kodeksu
+  dalej otwarte. Robione przez jarvisa (D-027).
 - 2026-12-08 **#210 brak hooków gita widać od razu** — `setup-hooks.mjs` po instalacji sprawdza, czy `pre-commit`
   i `commit-msg` naprawdę są (`git rev-parse --git-path hooks`, działa też w worktree); brak → wyraźny blok ❌
   i kod 1. Nieudana instalacja `pre-commit` → ten sam blok (kod 0, żeby `npm install` przeszedł); celowy skip
