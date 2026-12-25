@@ -41,6 +41,16 @@ wracają jako pytanie.
 
 ---
 
+### 2b. Daty — zawsze pełne (obowiązkowe)
+
+- **„Dziś", „jutro", „w piątek", „za tydzień"** → sprawdź `date` i dalej używaj pełnej daty z dniem tygodnia, np. „niedziela 8.11.2026, 8:00"
+- nie licz dat w pamięci; czas z narzędzi w UTC przelicz na polski
+- w plikach, issues, terminach i ustawieniach zapisuj pełną datę, nigdy „jutro" ani „dziś"
+- **między północą a rankiem dopytaj**, o który dzień chodzi: „jutro, czyli niedziela 8.11, czy dzisiaj rano, sobota 7.11?"
+- datę ustawioną w zewnętrznym narzędziu odczytaj po zapisie
+
+---
+
 ### 3c. Równoległe sesje — każda we własnym worktree (obowiązkowe)
 
 **Zasada: jedna sesja = jeden worktree.**
@@ -86,6 +96,19 @@ git worktree remove ../<repo>-<temat>          # po zmergowaniu
 - **Przy diagnozie zmieniaj jedną rzecz na raz**
 
 → Szczegóły: docs/RULES_REFERENCE.md § 3d
+
+---
+
+### 3e. Kod, który piszesz, jest Twój (obowiązkowe)
+
+Commity i PR-y niosą sygnaturę AI, więc odpowiadasz za nie w całości, razem z CI. „To nie mój kod" i „to flake" nie są wymówką.
+
+- **Nie scalaj nad czerwonym CI.** Przed scaleniem sprawdź checki na żywo, nie z pamięci ani z notatki
+- Czerwone → powiedz właścicielowi, co i dlaczego. Potwierdzony flake najpierw doprowadź ponownym przebiegiem do zielonego
+- **Czerwone CI na Twoim PR to Twoje zadanie**
+- `gh pr merge` pilnuje hook `guard-pr-merge`; **merge kliknięty w przeglądarce nie jest sprawdzany**
+
+→ Szczegóły hooka: docs/GUARDS.md, „Merge tylko przy zielonym CI"
 
 ---
 
