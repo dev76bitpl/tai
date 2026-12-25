@@ -7,6 +7,9 @@ w GitHub Issues (`gh issue list`), nie tutaj. Fazy definiuje [docs/ROADMAP.md](R
 
 ## Stan sesji
 
+- 2026-12-25 **#308 zasady „kod, który piszesz, jest Twój” (§ 3e) i „pełne daty” (§ 2b)** w `CLAUDE.md` — skrót
+  z globalnego `CLAUDE.md` (claude-setup `6154e6f`, jarvis#139 i #165) z kompletem reguł, bo ma działać też tam, gdzie
+  globalnego pliku nie ma. Bez nowego strażnika; do projektów trafi przez `copier update` z najbliższym wydaniem.
 - 2026-12-08 **#285 testy `guard-pr-merge` bez prawdziwego GitHuba** — fixture podmieniał `fetch_checks`, ale nie
   `fetch_release`; w cdue PR 48 jest naprawdę PR-em wydania, więc 2 testy blokady padały lokalnie (zgłosiła sesja cdue
   przy cdue#762). Fixture domyślnie podmienia `fetch_release` na „nie wiadomo”. Robione przez jarvisa (D-027).
